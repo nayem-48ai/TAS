@@ -208,8 +208,8 @@ EXIT_QA = 5
 JSON_OUT = False
 
 RECOMMENDED = {
-    "bn": ["Nayem", "Kian - Thoughtful Narrator", "Pooja - Everyday Assistant",
-           "News Reader", "Aman Sens"],
+    "bn": ["Nayem", "Kian - Thoughtful Narrator", "Arindam - Reliable Handler",
+           "Pooja - Everyday Assistant", "News Reader", "Aman Sens"],
     "en": ["Ailsa - Warm Guide", "Aarav - Old Time Storyteller",
            "Adrian - Explorer"],
     "hi": ["Anuj - Engaging Narrator", "Kavya - Clear Briefing",
@@ -220,14 +220,14 @@ VOICES_FALLBACK = {
     "bn": [
         {"id": "ec514ae6-7f63-4b38-b758-fa72b4542136", "name": "News Reader", "gender": ""},
         {"id": "59ba7dee-8f9a-432f-a6c0-ffb33666b654", "name": "Pooja - Everyday Assistant", "gender": "feminine"},
-        {"id": "69911b59-40f7-4a1a-a4e5-24098f449799", "name": "Nayem", "gender": ""},
+        {"id": "69911b59-40f7-4a1a-a4e5-24098f449799", "name": "Nayem", "gender": "masculine"},
         {"id": "314be1d2-3d14-468d-be40-08a1af7df49d", "name": "Kian - Thoughtful Narrator", "gender": "masculine"},
         {"id": "9c35520a-73f9-4c9e-b6c6-69027a3819bd", "name": "Poulomi - Courteous Dispatcher", "gender": "feminine"},
         {"id": "cd983593-81f5-4b9d-abad-21791ee86363", "name": "Arindam - Reliable Handler", "gender": "masculine"},
         {"id": "1e319ae8-4969-4819-8e8f-a7f673077eaf", "name": "Aman Sens", "gender": ""},
         {"id": "7fb5c1ef-80bd-4a38-85aa-75dcc6a0efc6", "name": "BTV", "gender": ""},
-        {"id": "6bea13a8-af47-45a2-922c-c22814606a69", "name": "Jubayer", "gender": ""},
-        {"id": "790e4182-7d2f-4850-b6fe-3ad7e2a40c01", "name": "Rahat", "gender": ""},
+        {"id": "6bea13a8-af47-45a2-922c-c22814606a69", "name": "Jubayer", "gender": "masculine"},
+        {"id": "790e4182-7d2f-4850-b6fe-3ad7e2a40c01", "name": "Rahat", "gender": "masculine"},
         {"id": "ff97d6c5-ee6e-426e-8438-61669fc6ab7e", "name": "Sohan Ahmed", "gender": ""},
     ],
     "en": [
@@ -271,6 +271,12 @@ BUILTIN_PRESETS = {
         "voices": {"bn": "Nayem", "en": "Aarav - Old Time Storyteller",
                    "hi": "Anuj - Engaging Narrator"},
         "speed": 1.0, "emotion": "neutral",
+    },
+    "dialogue": {
+        "description": "Natural, human-paced conversation/chat voiceover",
+        "voices": {"bn": "Nayem", "en": "Ailsa - Warm Guide",
+                   "hi": "Anuj - Engaging Narrator"},
+        "speed": 1.05, "emotion": "neutral",
     },
 }
 
@@ -420,7 +426,21 @@ def normalize_text(text, raw=False):
     text = text.replace("\u2014", ", ").replace("\u2013", ", ")
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
+    text = _format_spoken_numbers(text)
     return text.strip()
+
+
+def _format_spoken_numbers(text):
+    """Group long phone numbers and IDs with commas for natural spoken pauses."""
+    def _group_digits(m):
+        s = m.group(0)
+        # Bangladeshi mobile number: 01[3-9]XXXXXXXX -> 01XXX, XXX, XXX
+        if len(s) == 11 and s.startswith("01"):
+            return f"{s[:5]}, {s[5:8]}, {s[8:]}"
+        # Other long digit strings (7-12 digits): group by 3 from the left
+        groups = [s[i:i+3] for i in range(0, len(s), 3)]
+        return ", ".join(groups)
+    return re.sub(r"(?<!\d)\d{7,12}(?!\d)", _group_digits, text)
 
 
 def clean_text(text):
@@ -1804,6 +1824,7 @@ def cmd_conversation(args):
             else:
                 voice_ids[label] = ordered[n % len(ordered)]["id"]
                 n += 1
+        warn("Auto voice mapping does not infer speaker gender. Pass --map explicitly for named/gendered characters.")
         log("Auto voice mapping (override with --map):")
     for label in labels:
         voice_ids.setdefault(label, DEFAULT_VOICE)
@@ -2022,7 +2043,7 @@ def main():
         sp.add_argument("--no-emotion", action="store_true",
                         help="ignore inline [Emotion] tags and emoji")
         sp.add_argument("--preset", default=None,
-                        help="built-in preset: news, story, assistant, audiobook")
+                        help="built-in preset: news, story, assistant, audiobook, dialogue")
         sp.add_argument("--chunk-limit", type=int, default=CHUNK_LIMIT,
                         help=f"characters per request (default {CHUNK_LIMIT})")
         sp.add_argument("--timeout", type=float, default=120)

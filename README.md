@@ -115,7 +115,7 @@ The repo also ships examples, a self-test, and a packaging script.
 - **Inline emotions**: `[happy]`, `[sad]`, … tags and emoji switch emotion
   mid-passage (per sentence), auto-split and merged; `--no-emotion` to disable.
 - **Text cleanup**: strips markdown, HTML, URLs, and emoji (`--raw` to keep).
-- **Presets**: `news`, `story`, `assistant`, `audiobook`.
+- **Presets**: `news`, `story`, `assistant`, `audiobook`, `dialogue`.
 - **Automation**: `--dry-run`, `--json`, distinct exit codes.
 - **Speech-to-text** (`stt` / `transcribe` / `subtitle`): transcribe an audio or
   video file, split long recordings into ~120 s chunks, export SRT or WebVTT,

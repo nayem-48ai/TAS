@@ -47,6 +47,7 @@ if [ "${1:-}" = "--online" ]; then
     run_ok "online: models" python3 "$S" models
     run_ok "online: library" python3 "$S" library -q "Nayem" --limit 5
     run_ok "online: preset story bn" python3 "$S" tts "পরীক্ষা" -l bn --preset story --dry-run
+    run_ok "online: preset dialogue bn" python3 "$S" tts "কল করো 01963403016" -l bn --preset dialogue --dry-run
     run_ok "online: preset news hi" python3 "$S" tts "नमस्ते" -l hi --preset news --dry-run
     run_ok "online: synthesize" python3 "$S" tts "Self test." -l en -o "$tmp/selftest.mp3"
     run_ok "online: verify" python3 "$S" verify "$tmp/selftest.mp3"

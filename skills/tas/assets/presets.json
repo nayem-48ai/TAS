@@ -41,6 +41,16 @@
       },
       "speed": 1.0,
       "emotion": "neutral"
+    },
+    "dialogue": {
+      "description": "Natural, human-paced conversation/chat voiceover",
+      "voices": {
+        "bn": "Nayem",
+        "en": "Ailsa - Warm Guide",
+        "hi": "Anuj - Engaging Narrator"
+      },
+      "speed": 1.05,
+      "emotion": "neutral"
     }
   }
 }

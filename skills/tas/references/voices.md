@@ -4,7 +4,7 @@
 
 ```bash
 S=/path/to/skills/tas/scripts/tas.py
-python3 "$S" languages           # 43 codes
+python3 "$S" languages           # 50 codes (49 languages + uid)
 python3 "$S" voices  -l en       # 393 voices for English
 python3 "$S" suggest -l bn       # recommended voices marked
 python3 "$S" presets             # curated sets
@@ -54,6 +54,7 @@ Presets map a tone to a voice per language plus speed/emotion:
 | `story` | warm, slower | 1.0 |
 | `assistant` | friendly, brisk | 1.25 |
 | `audiobook` | even, slow | 1.0 |
+| `dialogue` | natural chat pace | 1.05 |
 
 ```bash
 python3 "$S" tts --text-file chapter.md -l en --preset audiobook -o ch1.mp3

@@ -139,7 +139,7 @@ subtitles (`--srt`) or metadata (`--title/--artist`) are needed.
 
 ### Step 2 — Choose language and voice
 ```bash
-python3 "$S" languages                 # 43 codes
+python3 "$S" languages                 # 50 codes (49 languages + uid)
 python3 "$S" suggest -l bn             # recommended voices first
 python3 "$S" presets                   # curated voice sets
 ```
@@ -302,7 +302,7 @@ Hey! How are you?                    -> neutral
 | `--volume` | `1.0` | `0.5–2.0` |
 | `-e, --emotion` | `neutral` | base emotion (58 values) |
 | `--no-emotion` | off | ignore inline `[tags]` / emoji |
-| `--preset` | — | `news`, `story`, `assistant`, `audiobook` |
+| `--preset` | — | `news`, `story`, `assistant`, `audiobook`, `dialogue` |
 | `--chunk-limit` | `1200` | characters per request |
 | `--retries` | `4` | retries with exponential backoff |
 | `--workers` | `4` | parallel requests |
@@ -341,6 +341,29 @@ Hey! How are you?                    -> neutral
   install, no model download, no pip.
 - Exit codes: `0` ok, `1` error, `2` usage, `3` validation, `4` network/API,
   `5` audio QA failed.
+
+## Natural / Human-like Voiceover Rules (Chat & Video)
+
+To keep dialogues sounding like real people (not robotic TTS):
+
+1. **Always map speaker gender explicitly with `--map`.** Auto-mapping does not
+   infer gender from names or words like `ভাই` / `brother` / `আপু`. Verify the
+   voice gender (`masculine` / `feminine`) before synthesizing:
+   - Male `bn` voices: `Nayem`, `Kian - Thoughtful Narrator`, `Arindam - Reliable Handler`.
+   - Female `bn` voices: `Pooja - Everyday Assistant`, `Poulomi - Courteous Dispatcher`.
+2. **Use spoken phrasing, not literal chat text.** Before synthesizing Banglish
+   or casual Bangla scripts, turn stiff terms into natural speech (e.g., `1 usd`
+   → `এক ডলার`, casual `এসএমএস` → `মেসেজ` when appropriate).
+3. **Group long phone numbers and IDs automatically.** When `--raw` is off, the
+   script automatically groups 7–12 digit numbers with commas (e.g.,
+   `01963403016` → `01963, 403, 016`, `857955646` → `857, 955, 646`) so they
+   are read with natural pauses. Use `--raw` only when you want literal digits.
+4. **Vary emotions per turn.** Never leave an entire dialogue on flat `neutral`
+   — add inline tags such as `[calm]`, `[tired]`, `[curious]`, `[happy]`, or
+   `[grateful]` where the tone shifts (e.g., busy replies vs. warm sign-offs).
+5. **Use conversational pacing.** Prefer `--preset dialogue` (speed `1.05`) or
+   `--speed 1.0–1.1` instead of the default `1.2`, and `--silence 0.45–0.6` with
+   `--loudnorm` for natural turn-taking.
 
 ## Reference files
 
