@@ -27,6 +27,7 @@ with zipfile.ZipFile("tas.skill", "w", zipfile.ZIP_DEFLATED) as z:
 PYEOF
 fi
 echo "rebuilt tas.skill:"
+cp tas.skill tas-skill.zip
 if command -v unzip >/dev/null 2>&1; then
     unzip -l tas.skill
 fi

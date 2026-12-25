@@ -160,115 +160,66 @@ does STT entirely through the Speakee API with the Python standard library.
 
 ## Install
 
-Install straight from this repo — no manual file shuffling needed. Pick the
-method that fits your setup:
+Choose whichever fits your environment — terminal, AI agent chat, or web Skills UI:
 
 | Method | Best for |
 |---|---|
-| **Prompt** (new) | Any AI agent — one paste, works everywhere |
-| **One line** | Agents with Node.js / npm |
-| **Clone** | Manual / offline / no Node |
-| **Skill upload** | Claude Desktop / Claude.ai |
+| **One-line shell** | Linux / macOS / Termux / coding agents (`curl` or `git`) |
+| **ZIP / `.skill` upload** | **Gemini Skills UI, Claude.ai, Claude Desktop** (no terminal/GitHub needed) |
+| **Copy-paste Prompt** | OpenCode, Claude Code, Codex, Cursor, Antigravity |
+| **`npx skills add`** | Agents with Node.js / npm |
 
-### Install by Prompt (works on ANY AI agent)
+### 1. One-line install (terminal / coding agents)
 
-Copy the prompt below and paste it into your AI agent's chat. It instructs the
-agent to fetch the skill, place it in the right folder, and verify it — no
-Node, no `npx`, no manual steps. The agent does the install for you.
+Auto-detects OpenCode, Claude Code, Codex, Cursor, Gemini CLI, and `~/.agents/skills`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/nayem-48ai/TAS/main/install.sh | sh
+```
+
+### 2. Direct ZIP / `.skill` upload (Gemini, Claude.ai, Claude Desktop, locked sandboxes)
+
+If your AI environment blocks GitHub downloads or has no shell access:
+
+- **Gemini / ZIP-based Skills UI:** Download [**`tas-skill.zip`**](https://github.com/nayem-48ai/TAS/raw/main/tas-skill.zip) and upload it directly (contains `tas/SKILL.md` at the root — no extracting needed).
+- **Claude.ai / Claude Desktop:** Download [**`tas.skill`**](https://github.com/nayem-48ai/TAS/raw/main/tas.skill) and upload it in **Settings → Capabilities → Skills**.
+
+### 3. Install by Prompt (copy & paste into any AI agent)
 
 <details>
 <summary><b>📋 Copy this prompt</b></summary>
 
 ```text
-Install the "TAS" skill (Text And Speech) from GitHub: nayem-48ai/TAS.
+Install the "TAS" skill (Text And Speech, v2.0) from nayem-48ai/TAS.
 
-Steps to follow, in order:
-1. Clone the repo (fall back to curl the tarball if git is missing):
-   git clone https://github.com/nayem-48ai/TAS.git /tmp/TAS
-   (if no git: curl -L https://github.com/nayem-48ai/TAS/archive/refs/heads/main.tar.gz | tar xz -C /tmp)
-2. Locate the agent's skills directory for this platform:
-   - opencode / Cursor / Codex:  ~/.config/opencode/skills/
-   - Claude Code:                ~/.claude/skills/
-   - any agent using "skills" CLI: ~/.agents/skills/
-   - unknown: create ~/.config/opencode/skills/ (opencode convention)
-3. Copy the skill folder (NOT the whole repo):
-   mkdir -p <skills-dir>
-   cp -R /tmp/TAS/skills/tas <skills-dir>/
-4. Confirm the CLI is present and the name is "tas" (never "tts"):
-   ls <skills-dir>/tas/scripts/tas.py
-   head -5 <skills-dir>/tas/SKILL.md   # must say: name: tas
-5. Verify it runs (needs only Python 3.9+, no pip, no model download):
-   python3 <skills-dir>/tas/scripts/tas.py --version
-   python3 <skills-dir>/tas/scripts/tas.py languages | wc -l
-6. Clean up the temp clone: rm -rf /tmp/TAS
+Run this one-line installer (auto-detects OpenCode, Claude Code, Codex, Cursor, and ~/.agents/skills):
+  curl -fsSL https://raw.githubusercontent.com/nayem-48ai/TAS/main/install.sh | sh
 
-Report back: the install path, the version printed, and how many languages
-the CLI listed. Do not install Whisper, torch, faster-whisper, or any pip
-package. Do not rename the skill folder.
+If curl is unavailable, clone and copy `skills/tas`:
+  git clone --depth 1 https://github.com/nayem-48ai/TAS.git /tmp/TAS
+  mkdir -p ~/.config/opencode/skills && cp -R /tmp/TAS/skills/tas ~/.config/opencode/skills/ && rm -rf /tmp/TAS
+
+Verify with:
+  python3 ~/.config/opencode/skills/tas/scripts/tas.py --version
+
+If this sandbox blocks GitHub/shell downloads, stop and tell the user to download
+https://github.com/nayem-48ai/TAS/raw/main/tas-skill.zip (or tas.skill) and upload it in the Skills UI.
+Do not install Whisper, torch, faster-whisper, or any pip package.
 ```
 </details>
 
-That prompt is a complete, self-contained installer — the agent clones, copies,
-verifies, and reports. It works with any agent that can run shell commands.
-
-### One line (any agent — opencode, Claude Code, Codex, Cursor…)
-
-**Prerequisite:** Node.js / npm (for `npx`). No Node? Use **Clone the repo**
-below.
-
-```bash
-npx skills add nayem-48ai/TAS
-```
-
-Non-interactive (recommended for AI agents / CI — avoids the scope prompt):
+### 4. `npx skills` (Node.js)
 
 ```bash
 npx -y skills add nayem-48ai/TAS -y -g
 ```
 
-That fetches this repo, finds every skill under `skills/`, and installs them
-into the agent's skills directory (`~/.agents/skills/tas`). Then just ask for
-speech — the skill triggers automatically. Load it by its name, **`tas`** (not
-`tts`).
-
-### Clone the repo (manual)
+### 5. Clone manually
 
 ```bash
-git clone https://github.com/nayem-48ai/TAS.git
+git clone --depth 1 https://github.com/nayem-48ai/TAS.git
+mkdir -p ~/.config/opencode/skills && cp -R TAS/skills/tas ~/.config/opencode/skills/
 ```
-
-The skill lives at `skills/tas/`. Copy it into your agent's skills folder:
-
-```bash
-# opencode
-mkdir -p ~/.config/opencode/skills
-cp -R TAS/skills/tas ~/.config/opencode/skills/
-
-# Claude Code
-mkdir -p ~/.claude/skills
-cp -R TAS/skills/tas ~/.claude/skills/
-```
-
-### opencode (copy, if you prefer)
-
-```bash
-mkdir -p ~/.config/opencode/skills
-cp -R skills/tas ~/.config/opencode/skills/
-```
-
-Restart opencode. The skill triggers automatically when the user asks for
-speech, audio, voice-over, pronunciation, dialogue audio, or voice discovery.
-
-### Claude Desktop / Claude.ai
-
-Upload `tas.skill` in **Settings → Capabilities → Skills**. Code execution must
-be enabled so the bundled Python script can run.
-
-### Manual / other agents
-
-Point the agent at `skills/tas/SKILL.md` and keep the folder structure intact.
-The script resolves its assets relative to its own path, so no environment
-setup is required.
 
 ## Usage
 
