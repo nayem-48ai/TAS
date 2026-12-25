@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "description": "Curated voice presets per language. Add your own: pick voices from `tas.py voices -l <code>`.",
   "presets": {
     "news": {
@@ -7,7 +7,7 @@
       "voices": {
         "bn": "News Reader",
         "en": "Ailsa - Warm Guide",
-        "hi": "Aarav - Old Time Storyteller"
+        "hi": "Kavya - Clear Briefing"
       },
       "speed": 1.2,
       "emotion": "neutral"
@@ -15,8 +15,9 @@
     "story": {
       "description": "Warm storytelling pace",
       "voices": {
-        "bn": "Rubel - City Guide",
-        "en": "Aarav - Old Time Storyteller"
+        "bn": "Kian - Thoughtful Narrator",
+        "en": "Aarav - Old Time Storyteller",
+        "hi": "Anuj - Engaging Narrator"
       },
       "speed": 1.0,
       "emotion": "neutral"
@@ -25,7 +26,8 @@
       "description": "Friendly everyday assistant",
       "voices": {
         "bn": "Pooja - Everyday Assistant",
-        "en": "Ailsa - Warm Guide"
+        "en": "Ailsa - Warm Guide",
+        "hi": "Neha - Virtual Assistant"
       },
       "speed": 1.25,
       "emotion": "neutral"
@@ -34,7 +36,8 @@
       "description": "Slow, even audiobook narration",
       "voices": {
         "bn": "Nayem",
-        "en": "Aarav - Old Time Storyteller"
+        "en": "Aarav - Old Time Storyteller",
+        "hi": "Anuj - Engaging Narrator"
       },
       "speed": 1.0,
       "emotion": "neutral"

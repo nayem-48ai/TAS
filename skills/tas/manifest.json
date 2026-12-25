@@ -1,7 +1,7 @@
 {
   "name": "tas",
-  "description": "Convert text to speech (40+ languages) and transcribe audio/video with SRT/VTT subtitles using the Speakee API. Supports single-voice TTS, multi-speaker conversations, inline emotions, and voice customization.",
-  "version": "1.0.0",
+  "description": "Convert text to speech (50 language codes, 1,000+ voices, MP3/WAV) and transcribe audio/video with SRT/VTT subtitles using the Speakee API. Supports single-voice TTS, multi-speaker conversations, inline emotions, and custom voice UIDs.",
+  "version": "2.0.0",
   "author": "nayem-48ai",
   "license": "MIT",
   "commands": {
@@ -12,7 +12,16 @@
         "language": "string",
         "preset": "string",
         "voice": "string",
-        "model": "string"
+        "model": "string",
+        "format": "mp3|wav"
+      }
+    },
+    "uid": {
+      "description": "Synthesize text with a custom voice UUID",
+      "params": {
+        "text": "string",
+        "voice_id": "uuid",
+        "format": "mp3|wav"
       }
     },
     "conversation": {
@@ -24,7 +33,7 @@
       }
     },
     "stt": {
-      "description": "Transcribe audio/video to text",
+      "description": "Transcribe audio/video to text (+ SRT/VTT subtitles)",
       "params": {
         "file": "file",
         "language": "string"
@@ -34,6 +43,14 @@
       "description": "List available voices for a language",
       "params": {
         "language": "string"
+      }
+    },
+    "library": {
+      "description": "Search the full Speakee voice library (1,000+ voices)",
+      "params": {
+        "query": "string",
+        "language": "string",
+        "gender": "string"
       }
     },
     "models": {

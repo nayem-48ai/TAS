@@ -4,6 +4,25 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project uses semantic
 versioning.
 
+## [2.0.0] — 2026-12-25
+
+Recreated TAS skill synced with the live Speakee v2 API (`speakee.tnxbd.top`).
+
+### Added
+
+- **`library` command**: search the full 1,011-voice Speakee library (`-q`, `-l`, `-g`, `--limit`, `--json`).
+- **`languages --stt`**: list the 36 STT language options (`auto` + 35 languages).
+- **WAV output validation**: `-f wav` validated client-side and verified by `RIFF` header.
+- **STT `--no-vad` flag**: toggle server-side VAD noise filtering (`vad_filter=0|1`).
+- **Client-side validation** (exit 3) for `--format` (`mp3`/`wav`), `--speed` (`0.6–1.5`), `--volume` (`0.5–2.0`), and `--emotion`.
+- **Substitute voice notice**: logs `WARNING: voice fallback: ...` when `X-Speakee-Substitute` is returned.
+
+### Fixed
+
+- Updated `presets.json`, `BUILTIN_PRESETS`, and `RECOMMENDED` to live Speakee voices (`Kian - Thoughtful Narrator` for `bn` story; `Anuj - Engaging Narrator`, `Kavya - Clear Briefing`, `Neha - Virtual Assistant` for `hi` presets), fixing Exit 3 preset failures.
+- Replaced placeholder UUIDs in `VOICES_FALLBACK` with live Speakee voice UUIDs.
+- Synced `VERSION`, `tas.py`, `manifest.json`, `SKILL.md`, and reference docs to `2.0.0`.
+
 ## [1.0.0] — 2026-11-11
 
 First public release.

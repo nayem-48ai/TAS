@@ -9,10 +9,12 @@ does so failures can be diagnosed without reading all 1,100 lines.
 
 | Method | Path | Returns |
 |---|---|---|
-| `POST` | `/api/tts` | `audio/mpeg` |
+| `POST` | `/api/tts` | `audio/mpeg` or `audio/wav` |
 | `GET` | `/api/languages` | `{"languages": [{"code", "name"}, ...]}` |
 | `GET` | `/api/voices?language=<code>` | `{"voices": [{"id", "name", "gender"}, ...]}` |
-| `GET` | `/api/models` | `{"models": ["sonic-3.5", ...]}` |
+| `GET` | `/api/library` | `{"count": 1011, "voices": [...]}` |
+| `GET` | `/api/models` | `{"models": ["sonic-3.6", "sonic-preview", "sonic-3.5", "sonic-3"]}` |
+| `GET` | `/api/stt/languages` | `{"languages": [{"code", "name"}, ...]}` |
 | `POST` | `/api/stt` | `{"text", "language", "words": [...]}` |
 
 ## Speech-to-text (STT) payload

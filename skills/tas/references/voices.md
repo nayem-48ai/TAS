@@ -18,9 +18,9 @@ candidate list.
 
 | Language | Voices |
 |---|---|
-| `bn` | `Nayem`, `Rubel - City Guide`, `Pooja - Everyday Assistant`, `News Reader` |
+| `bn` | `Nayem`, `Kian - Thoughtful Narrator`, `Pooja - Everyday Assistant`, `News Reader`, `Aman Sens` |
 | `en` | `Ailsa - Warm Guide`, `Aarav - Old Time Storyteller`, `Adrian - Explorer` |
-| `hi` | `Aarav - Old Time Storyteller` |
+| `hi` | `Anuj - Engaging Narrator`, `Kavya - Clear Briefing`, `Neha - Virtual Assistant` |
 
 Default voice: `ec514ae6-7f63-4b38-b758-fa72b4542136` (bn "News Reader").
 

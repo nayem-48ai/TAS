@@ -22,10 +22,10 @@ license: MIT
 
 One script does **both** directions:
 
-- **Text → Speech (TTS):** 40+ languages, 100+ voices, custom voice UID,
+- **Text → Speech (TTS):** 50 language codes (49 languages + `uid`), 1,000+ voices, MP3/WAV, custom voice UID,
   long-text chunking, multi-voice conversation mode, ffmpeg stitching, audio QA.
 - **Audio → Text (STT):** transcribe any audio/video file into text, word
-  timestamps, and SRT/WebVTT subtitles, with automatic long-recording chunking.
+  timestamps, VAD noise filtering, and SRT/WebVTT subtitles, with automatic long-recording chunking.
 
 Everything is done by the bundled script — **never re-implement it inline and
 NEVER install anything** (no whisper, no torch, no faster-whisper, no pip):
@@ -122,8 +122,9 @@ speakers, and prints a warning. `--map` always overrides this check.
 | `verify` | run audio QA on any file |
 | `voices -l <code>` | list voices for a language |
 | `suggest -l <code>` | list voices with recommendations marked |
+| `library` | search the full voice library (1,000+ voices, use UUID with `uid`) |
 | `presets` | list built-in voice presets |
-| `languages` | list supported languages |
+| `languages` | list supported TTS languages (pass `--stt` for STT languages) |
 | `models` | list models (`sonic-3.5` default) |
 | `cache-clear` | delete the synthesis cache |
 
@@ -295,8 +296,10 @@ Hey! How are you?                    -> neutral
 | `-l, --language` | auto-detect | ISO code or `uid` |
 | `-m, --model` | `sonic-3.5` | `sonic-3.6` / `sonic-preview` / `sonic-3.5` / `sonic-3` |
 | `-v, --voice_id` | preset/default | voice name or UUID |
+| `-f, --format` | `mp3` | `mp3` or `wav` |
 | `-o, --out` | auto | output file / directory (`--no-stitch`) |
-| `-s, --speed` | `1.2` | 0.5–2.0 |
+| `-s, --speed` | `1.2` | `0.6–1.5` |
+| `--volume` | `1.0` | `0.5–2.0` |
 | `-e, --emotion` | `neutral` | base emotion (58 values) |
 | `--no-emotion` | off | ignore inline `[tags]` / emoji |
 | `--preset` | — | `news`, `story`, `assistant`, `audiobook` |
@@ -319,6 +322,7 @@ Hey! How are you?                    -> neutral
 | `--srt` / `--srt-path` | off | write an SRT |
 | `--vtt` / `--vtt-path` | off | write a WebVTT |
 | `--no-word-timestamps` | off | faster; subtitle timing is estimated |
+| `--no-vad` | off | disable server-side VAD noise filtering |
 | `--max-chars` | `42` | max cue characters |
 | `--max-line-seconds` | `6.0` | max cue seconds |
 | `--timeout` / `--retries` | `300` / `3` | per-request timeout / retries |

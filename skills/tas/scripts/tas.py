@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """TAS CLI — Speakee speech in both directions (text-to-speech + speech-to-text).
 
-Text-to-speech: 40+ languages, 100+ voices, custom voice UID, long-text
-chunking, dialogue synthesis, caching/resume, ffmpeg stitching and audio QA.
+Text-to-speech: 50 language codes, 1,000+ voices, MP3/WAV, custom voice UID,
+long-text chunking, dialogue synthesis, caching/resume, ffmpeg stitching and QA.
 
-Speech-to-text: Whisper transcription with word timestamps, automatic
-chunking for long recordings, language detection, and SRT/VTT subtitle export.
+Speech-to-text: Whisper transcription with word timestamps, VAD filtering,
+automatic chunking for long recordings, language detection, and SRT/VTT export.
 
 Commands:
   tts            synthesize text (single voice)
@@ -17,8 +17,9 @@ Commands:
   verify         run audio QA on an existing file
   voices         list voices for a language
   suggest        list voices and mark recommended ones
+  library        search the full voice library (1,000+ voices)
   presets        list built-in voice presets
-  languages      list supported languages
+  languages      list supported TTS (or --stt) languages
   models         list TTS models
   cache-clear    delete the synthesis cache
 
@@ -48,13 +49,16 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-VERSION = "1.0.0"
+VERSION = "2.0.0"
 
 BASE = os.environ.get("SPEAKEE_BASE", "https://speakee.tnxbd.top").rstrip("/")
 DEFAULT_MODEL = "sonic-3.5"
 DEFAULT_VOICE = "ec514ae6-7f63-4b38-b758-fa72b4542136"  # bn "News Reader"
 DEFAULT_SPEED = 1.2
 DEFAULT_LANG = "en"
+VALID_FORMATS = ("mp3", "wav")
+SPEED_RANGE = (0.6, 1.5)
+VOLUME_RANGE = (0.5, 2.0)
 CHUNK_LIMIT = int(os.environ.get("SPEAKEE_CHUNK_LIMIT", "1200"))
 CACHE_DIR = Path(os.environ.get("SPEAKEE_CACHE",
                                 Path.home() / ".cache" / "speakee-tas"))
@@ -204,37 +208,40 @@ EXIT_QA = 5
 JSON_OUT = False
 
 RECOMMENDED = {
-    "bn": ["Nayem", "Rubel - City Guide", "Pooja - Everyday Assistant",
+    "bn": ["Nayem", "Kian - Thoughtful Narrator", "Pooja - Everyday Assistant",
            "News Reader", "Aman Sens"],
     "en": ["Ailsa - Warm Guide", "Aarav - Old Time Storyteller",
            "Adrian - Explorer"],
-    "hi": ["Aarav - Old Time Storyteller"],
+    "hi": ["Anuj - Engaging Narrator", "Kavya - Clear Briefing",
+           "Neha - Virtual Assistant"],
 }
 
 VOICES_FALLBACK = {
     "bn": [
-        {"id": "ec514ae6-7f63-4b38-b758-fa72b4542136", "name": "News Reader", "gender": "neutral"},
+        {"id": "ec514ae6-7f63-4b38-b758-fa72b4542136", "name": "News Reader", "gender": ""},
         {"id": "59ba7dee-8f9a-432f-a6c0-ffb33666b654", "name": "Pooja - Everyday Assistant", "gender": "feminine"},
-        {"id": "69911b59-40f7-4a1a-a4e5-24098f449799", "name": "Nayem", "gender": "masculine"},
-        {"id": "2ba861ea-0a61-4b5d-9f3a-5c3f4e8b1a2d", "name": "Rubel - City Guide", "gender": "masculine"},
-        {"id": "1e319ae8-4969-48a0-575b-9c4d8f6e7a3b", "name": "Aman Sens", "gender": "masculine"},
-        {"id": "7fb5c1ef-3d4a-4f2c-8b1a-5e3f6d9c2a1e", "name": "BTV", "gender": "neutral"},
-        {"id": "6bea13a8-1c2d-4f3e-8a9b-5c4d6e7f8a9b", "name": "Jubayer", "gender": "masculine"},
-        {"id": "c21d76dd-3a4b-4c5d-8e9f-0a1b2c3d4e5f", "name": "Sheikh Hasina", "gender": "feminine"},
-        {"id": "b50cd6c0-4a5b-4c6d-8e9f-0a1b2c3d4e5f", "name": "Obaidul Quader", "gender": "masculine"},
-        {"id": "790e4182-3b4a-4c5d-8e9f-0a1b2c3d4e5f", "name": "Rahat", "gender": "masculine"},
-        {"id": "ff97d6c5-ee6e-426e-8438-61669fc6ab7e", "name": "Sohan Ahmed", "gender": "masculine"},
+        {"id": "69911b59-40f7-4a1a-a4e5-24098f449799", "name": "Nayem", "gender": ""},
+        {"id": "314be1d2-3d14-468d-be40-08a1af7df49d", "name": "Kian - Thoughtful Narrator", "gender": "masculine"},
+        {"id": "9c35520a-73f9-4c9e-b6c6-69027a3819bd", "name": "Poulomi - Courteous Dispatcher", "gender": "feminine"},
+        {"id": "cd983593-81f5-4b9d-abad-21791ee86363", "name": "Arindam - Reliable Handler", "gender": "masculine"},
+        {"id": "1e319ae8-4969-4819-8e8f-a7f673077eaf", "name": "Aman Sens", "gender": ""},
+        {"id": "7fb5c1ef-80bd-4a38-85aa-75dcc6a0efc6", "name": "BTV", "gender": ""},
+        {"id": "6bea13a8-af47-45a2-922c-c22814606a69", "name": "Jubayer", "gender": ""},
+        {"id": "790e4182-7d2f-4850-b6fe-3ad7e2a40c01", "name": "Rahat", "gender": ""},
+        {"id": "ff97d6c5-ee6e-426e-8438-61669fc6ab7e", "name": "Sohan Ahmed", "gender": ""},
     ],
     "en": [
-        {"id": "a6d8f7d1-3b4a-4c5d-8e9f-0a1b2c3d4e5f", "name": "Ailsa - Warm Guide", "gender": "feminine"},
-        {"id": "d1f5f7d1-3b4a-4c5d-8e9f-0a1b2c3d4e5f", "name": "Aarav - Old Time Storyteller", "gender": "masculine"},
-        {"id": "e2f6f7d1-3b4a-4c5d-8e9f-0a1b2c3d4e5f", "name": "Adrian - Explorer", "gender": "masculine"},
-        {"id": "f3g7f7d1-3b4a-4c5d-8e9f-0a1b2c3d4e5f", "name": "Sofia - News Anchor", "gender": "feminine"},
-        {"id": "76f8f7d1-3b4a-4c5d-8e9f-0a1b2c3d4e5f", "name": "Eli - Tech Narrator", "gender": "masculine"},
+        {"id": "fb02b554-7d64-4f90-841e-e57fc88f410c", "name": "Ailsa - Warm Guide", "gender": "feminine"},
+        {"id": "39d518b7-fd0b-4676-9b8b-29d64ff31e12", "name": "Aarav - Old Time Storyteller", "gender": "masculine"},
+        {"id": "e2d48e7b-cd73-4c4c-bc1e-f232580e8709", "name": "Adrian - Explorer", "gender": "masculine"},
+        {"id": "db6b0ed5-d5d3-463d-ae85-518a07d3c2b4", "name": "Skylar - Friendly Guide", "gender": "feminine"},
+        {"id": "47c38ca4-5f35-497b-b1a3-415245fb35e1", "name": "Daniel - Modern Assistant", "gender": "masculine"},
     ],
     "hi": [
-        {"id": "a6d8f7d1-3b4a-4c5d-8e9f-0a1b2c3d4e5f", "name": "Aarav - Old Time Storyteller", "gender": "masculine"},
-        {"id": "b7d8f7d2-3b4a-4c5d-8e9f-0a1b2c3d4e5f", "name": "Neha - Devotional Voice", "gender": "feminine"},
+        {"id": "7e8cb11d-37af-476b-ab8f-25da99b18644", "name": "Anuj - Engaging Narrator", "gender": "masculine"},
+        {"id": "ce45ddca-5f4b-4047-ada3-3fce2bc78acd", "name": "Kavya - Clear Briefing", "gender": "feminine"},
+        {"id": "47f3bbb1-e98f-4e0c-92c5-5f0325e1e206", "name": "Neha - Virtual Assistant", "gender": "feminine"},
+        {"id": "4877b818-c7fe-4c89-b1cf-eadf8e23da72", "name": "Rohan - Steady Communicator", "gender": "masculine"},
     ],
 }
 
@@ -242,24 +249,27 @@ BUILTIN_PRESETS = {
     "news": {
         "description": "Clear, neutral news-reader delivery",
         "voices": {"bn": "News Reader", "en": "Ailsa - Warm Guide",
-                   "hi": "Aarav - Old Time Storyteller"},
+                   "hi": "Kavya - Clear Briefing"},
         "speed": 1.2, "emotion": "neutral",
     },
     "story": {
         "description": "Warm storytelling pace",
-        "voices": {"bn": "Rubel - City Guide",
-                   "en": "Aarav - Old Time Storyteller"},
+        "voices": {"bn": "Kian - Thoughtful Narrator",
+                   "en": "Aarav - Old Time Storyteller",
+                   "hi": "Anuj - Engaging Narrator"},
         "speed": 1.0, "emotion": "neutral",
     },
     "assistant": {
         "description": "Friendly everyday assistant",
         "voices": {"bn": "Pooja - Everyday Assistant",
-                   "en": "Ailsa - Warm Guide"},
+                   "en": "Ailsa - Warm Guide",
+                   "hi": "Neha - Virtual Assistant"},
         "speed": 1.25, "emotion": "neutral",
     },
     "audiobook": {
         "description": "Slow, even audiobook narration",
-        "voices": {"bn": "Nayem", "en": "Aarav - Old Time Storyteller"},
+        "voices": {"bn": "Nayem", "en": "Aarav - Old Time Storyteller",
+                   "hi": "Anuj - Engaging Narrator"},
         "speed": 1.0, "emotion": "neutral",
     },
 }
@@ -348,10 +358,26 @@ def models():
     if _MODEL_CACHE is None:
         try:
             _MODEL_CACHE = _get_json("/api/models")["models"]
-        except Exception as e:
-            log(f"warning: network unavailable, using default models", file=sys.stderr)
-            _MODEL_CACHE = ["sonic-3.5", "sonic-3.6", "sonic-preview", "sonic-3"]
+        except Exception:
+            log("warning: network unavailable, using default models", file=sys.stderr)
+            _MODEL_CACHE = ["sonic-3.6", "sonic-preview", "sonic-3.5", "sonic-3"]
     return _MODEL_CACHE
+
+
+def stt_languages():
+    try:
+        return _get_json("/api/stt/languages")["languages"]
+    except Exception as e:
+        raise TtsError(f"Could not fetch STT languages: {e}",
+                       code=EXIT_NETWORK) from None
+
+
+def library_voices():
+    try:
+        return _get_json("/api/library", timeout=45)["voices"]
+    except Exception as e:
+        raise TtsError(f"Could not fetch voice library: {e}",
+                       code=EXIT_NETWORK) from None
 
 
 def voices(lang):
@@ -466,6 +492,34 @@ def validate_model(model):
             code=EXIT_VALIDATION)
 
 
+def validate_format(fmt):
+    f = (fmt or "mp3").strip().lower()
+    if f not in VALID_FORMATS:
+        raise TtsError(
+            f"Unsupported format '{fmt}'. Valid formats: {', '.join(VALID_FORMATS)}.",
+            code=EXIT_VALIDATION)
+    return f
+
+
+def validate_style(speed, volume, emotion):
+    lo_s, hi_s = SPEED_RANGE
+    if not (lo_s <= float(speed) <= hi_s):
+        raise TtsError(
+            f"Invalid speed {speed}: must be between {lo_s} and {hi_s}.",
+            code=EXIT_VALIDATION)
+    lo_v, hi_v = VOLUME_RANGE
+    if not (lo_v <= float(volume) <= hi_v):
+        raise TtsError(
+            f"Invalid volume {volume}: must be between {lo_v} and {hi_v}.",
+            code=EXIT_VALIDATION)
+    emo = str(emotion or "neutral").strip().lower()
+    if emo not in EMOTIONS:
+        raise TtsError(
+            f"Invalid emotion '{emotion}'. Must be one of the 58 supported emotions.",
+            code=EXIT_VALIDATION)
+    return float(speed), float(volume), emo
+
+
 def resolve_voice(lang, spec):
     """Accept a voice UUID or a (case-insensitive, fuzzy) voice name."""
     if not spec:
@@ -542,7 +596,10 @@ def synthesize(text, language, model, voice_id, fmt, speed, volume, emotion,
                          "User-Agent": f"speakee-tas-skill/{VERSION}"})
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 ctype = r.headers.get("Content-Type", "")
+                sub = r.headers.get("X-Speakee-Substitute")
                 data = r.read()
+            if sub:
+                warn(f"voice fallback: {urllib.parse.unquote(sub)}")
             if not data:
                 raise TtsError("Empty response body", code=EXIT_NETWORK)
             if not ctype.lower().startswith("audio/"):
@@ -551,6 +608,9 @@ def synthesize(text, language, model, voice_id, fmt, speed, volume, emotion,
                                code=EXIT_NETWORK)
             if fmt == "mp3" and not (data[:3] == b"ID3" or data[:1] == b"\xff"):
                 raise TtsError(f"Response is not a valid MP3: {data[:80]!r}",
+                               code=EXIT_NETWORK)
+            if fmt == "wav" and data[:4] != b"RIFF":
+                raise TtsError(f"Response is not a valid WAV: {data[:80]!r}",
                                code=EXIT_NETWORK)
             return data
         except urllib.error.HTTPError as e:
@@ -1015,12 +1075,13 @@ def _multipart(fields, file_path, mime):
 
 
 def stt_upload(path, language="auto", word_timestamps=True, timeout=300,
-               retries=3):
+               retries=3, vad_filter=True):
     path = Path(path)
     mime = STT_MIME.get(path.suffix.lower(), "application/octet-stream")
     fields = {
         "language": language or "auto",
         "word_timestamps": "1" if word_timestamps else "0",
+        "vad_filter": "1" if vad_filter else "0",
     }
     last = None
     for attempt in range(1, max(1, retries) + 1):
@@ -1336,6 +1397,7 @@ def cmd_stt(args, subtitle=False):
 
     language = (args.language or "auto").strip() or "auto"
     word_timestamps = not getattr(args, "no_word_timestamps", False)
+    vad_filter = not getattr(args, "no_vad", False)
     size = src.stat().st_size
 
     srt_path = vtt_path = text_path = None
@@ -1400,7 +1462,7 @@ def cmd_stt(args, subtitle=False):
         def work(idx, lang):
             results[idx] = stt_upload(chunks[idx]["path"], lang,
                                       word_timestamps, args.timeout,
-                                      args.retries)
+                                      args.retries, vad_filter=vad_filter)
 
         if language == "auto" and n > 1:
             work(0, "auto")
@@ -1548,7 +1610,7 @@ def _resolve_style(args, preset):
     volume = args.volume if args.volume is not None else 1.0
     emotion = args.emotion if args.emotion is not None else (
         preset.get("emotion", "neutral") if preset else "neutral")
-    return speed, volume, emotion
+    return validate_style(speed, volume, emotion)
 
 
 def cmd_tts(args, uid_mode=False):
@@ -1556,9 +1618,12 @@ def cmd_tts(args, uid_mode=False):
     if not raw.strip():
         raise TtsError("No text provided (pass text or --text-file).",
                        code=EXIT_VALIDATION)
+    fmt = validate_format(args.format)
+    args.format = fmt
+    preset = get_preset(args.preset) if args.preset else None
+    speed, volume, emotion = _resolve_style(args, preset)
     if not args.dry_run:
         ensure_online()
-    preset = get_preset(args.preset) if args.preset else None
 
     if uid_mode:
         language = "uid"
@@ -1580,7 +1645,6 @@ def cmd_tts(args, uid_mode=False):
                     or preset["voices"].get("en"))
         voice_id = resolve_voice(language, spec)
 
-    speed, volume, emotion = _resolve_style(args, preset)
     if getattr(args, "no_emotion", False):
         blocks = [(emotion, clean_text(normalize_text(raw, raw=args.raw)))]
     else:
@@ -1667,12 +1731,13 @@ def _dedupe_voices(items):
 
 
 def cmd_conversation(args):
-    if not args.dry_run:
-        ensure_online()
+    args.format = validate_format(args.format)
     preset = get_preset(args.preset) if args.preset else None
     mapping = parse_map(args.map)
     known = set(mapping.keys()) or None
     speed, volume, emotion = _resolve_style(args, preset)
+    if not args.dry_run:
+        ensure_online()
     detect = not getattr(args, "no_emotion", False)
     authored = parse_script(args.script, known, raw=args.raw,
                             keep_markers=detect)
@@ -1894,6 +1959,40 @@ def cmd_voices(args, suggest=False):
         log(f"  {v['name']}  [{v['gender']}]  id={v['id']}{mark}")
 
 
+def cmd_library(args):
+    vs = library_voices()
+    q = (args.query or "").strip().lower()
+    lang = (args.language or "").strip().lower()
+    gender = (args.gender or "").strip().lower()
+    filtered = []
+    for v in vs:
+        if lang and (v.get("language") or "").lower() != lang:
+            continue
+        if gender and (v.get("gender") or "").lower() != gender:
+            continue
+        if q:
+            hay = " ".join([
+                v.get("name") or "",
+                v.get("description") or "",
+                v.get("language") or "",
+                v.get("id") or "",
+            ]).lower()
+            if q not in hay:
+                continue
+        filtered.append(v)
+    total = len(filtered)
+    shown = filtered[:max(1, args.limit)]
+    if JSON_OUT:
+        emit({"total": total, "shown": len(shown), "voices": shown})
+        return
+    log(f"Library voices ({total} matching, showing {len(shown)}):")
+    for v in shown:
+        tag = v.get("tag") or ""
+        g = v.get("gender") or ""
+        l = v.get("language") or ""
+        log(f"  {v['name']}  [{l}/{g}/{tag}]  id={v['id']}")
+
+
 def main():
     parser = argparse.ArgumentParser(
         prog="tas.py",
@@ -1912,10 +2011,12 @@ def main():
         sp.add_argument("-m", "--model", default=DEFAULT_MODEL)
         sp.add_argument("-v", "--voice_id", default=None,
                         help="voice name or UUID")
-        sp.add_argument("-f", "--format", default="mp3")
+        sp.add_argument("-f", "--format", default="mp3",
+                        help="output format: mp3 or wav (default mp3)")
         sp.add_argument("-s", "--speed", type=float, default=None,
-                        help=f"0.5-2.0 (default {DEFAULT_SPEED})")
-        sp.add_argument("--volume", type=float, default=None)
+                        help=f"{SPEED_RANGE[0]}-{SPEED_RANGE[1]} (default {DEFAULT_SPEED})")
+        sp.add_argument("--volume", type=float, default=None,
+                        help=f"{VOLUME_RANGE[0]}-{VOLUME_RANGE[1]} (default 1.0)")
         sp.add_argument("-e", "--emotion", default=None,
                         help="base emotion (58 values, default neutral)")
         sp.add_argument("--no-emotion", action="store_true",
@@ -1989,6 +2090,8 @@ def main():
                              f"(default {STT_MAX_LINE_SECONDS})")
         sp.add_argument("--timeout", type=float, default=300)
         sp.add_argument("--retries", type=int, default=3)
+        sp.add_argument("--no-vad", action="store_true",
+                        help="disable server-side VAD noise filtering")
         sp.add_argument("--dry-run", action="store_true")
         sp.add_argument("--json", action="store_true",
                         help="machine-readable JSON output")
@@ -2044,9 +2147,17 @@ def main():
     sp.add_argument("-l", "--language", default=DEFAULT_LANG)
     sp.add_argument("--json", action="store_true")
 
+    sp = sub.add_parser("library", help="search full voice library (1,000+ voices)")
+    sp.add_argument("-q", "--query", default="", help="search name, description, or ID")
+    sp.add_argument("-l", "--language", default="", help="filter by language code")
+    sp.add_argument("-g", "--gender", default="", help="filter by gender")
+    sp.add_argument("--limit", type=int, default=30, help="max results (default 30)")
+    sp.add_argument("--json", action="store_true")
+
     sp = sub.add_parser("presets", help="list built-in voice presets")
     sp.add_argument("--json", action="store_true")
     sp = sub.add_parser("languages", help="list languages")
+    sp.add_argument("--stt", action="store_true", help="list STT languages instead")
     sp.add_argument("--json", action="store_true")
     sp = sub.add_parser("models", help="list models")
     sp.add_argument("--json", action="store_true")
@@ -2074,6 +2185,8 @@ def main():
             cmd_voices(args)
         elif args.cmd == "suggest":
             cmd_voices(args, suggest=True)
+        elif args.cmd == "library":
+            cmd_library(args)
         elif args.cmd == "presets":
             presets = load_presets()
             if JSON_OUT:
@@ -2085,7 +2198,7 @@ def main():
                         f"{lang}={voice}" for lang, voice in
                         data.get("voices", {}).items()))
         elif args.cmd == "languages":
-            data = languages()
+            data = stt_languages() if getattr(args, "stt", False) else languages()
             if JSON_OUT:
                 emit(data)
             else:

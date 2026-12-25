@@ -101,7 +101,7 @@ The repo also ships examples, a self-test, and a packaging script.
 
 ## Features
 
-- **40+ languages**, **100+ voices**, 4 models (`sonic-3.5` default).
+- **50 language codes** (49 languages + custom `uid`), **1,000+ voices** (`library` search), 4 models (`sonic-3.6`, `sonic-preview`, `sonic-3.5` default, `sonic-3`), **MP3 & WAV** export.
 - **Single voice, custom UID, or multi-speaker dialogue.**
 - **Long-text chunking** at sentence boundaries (`।`, `.`, `!`, `?`, `…`).
 - **Parallel synthesis** with retries, jitter, and `Retry-After` support.
@@ -199,7 +199,7 @@ Steps to follow, in order:
    head -5 <skills-dir>/tas/SKILL.md   # must say: name: tas
 5. Verify it runs (needs only Python 3.9+, no pip, no model download):
    python3 <skills-dir>/tas/scripts/tas.py --version
-   python3 <skills-dir>/tas/scripts/tas.py languages | head -3
+   python3 <skills-dir>/tas/scripts/tas.py languages | wc -l
 6. Clean up the temp clone: rm -rf /tmp/TAS
 
 Report back: the install path, the version printed, and how many languages

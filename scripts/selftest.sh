@@ -34,12 +34,20 @@ run_ok "presets" python3 "$S" presets
 expect_code "empty text -> validation" 3 python3 "$S" tts
 expect_code "uid without voice -> validation" 3 python3 "$S" uid "x"
 expect_code "unknown preset -> validation" 3 python3 "$S" tts "x" --preset nope
+expect_code "bad format -> validation" 3 python3 "$S" tts "x" -f ogg
+expect_code "bad speed -> validation" 3 python3 "$S" tts "x" -s 3.0
+expect_code "bad volume -> validation" 3 python3 "$S" tts "x" --volume 5.0
 expect_code "missing verify file -> QA fail" 5 python3 "$S" verify /nonexistent.mp3
+run_ok "library help" python3 "$S" library --help
 
 if [ "${1:-}" = "--online" ]; then
     tmp=$(mktemp -d)
     run_ok "online: languages" python3 "$S" languages
+    run_ok "online: stt languages" python3 "$S" languages --stt
     run_ok "online: models" python3 "$S" models
+    run_ok "online: library" python3 "$S" library -q "Nayem" --limit 5
+    run_ok "online: preset story bn" python3 "$S" tts "পরীক্ষা" -l bn --preset story --dry-run
+    run_ok "online: preset news hi" python3 "$S" tts "नमस्ते" -l hi --preset news --dry-run
     run_ok "online: synthesize" python3 "$S" tts "Self test." -l en -o "$tmp/selftest.mp3"
     run_ok "online: verify" python3 "$S" verify "$tmp/selftest.mp3"
     run_ok "online: json" python3 "$S" languages --json
